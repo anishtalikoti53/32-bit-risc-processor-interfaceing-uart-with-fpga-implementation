@@ -1,0 +1,105 @@
+flowchart TB
+    %% Main system
+    subgraph SYS ["32-Bit RISC Processor SoC @ 25 MHz"]
+        direction TB
+
+        %% Processor Core
+        subgraph CORE ["RISC Processor Core"]
+            direction LR
+            PC[("PC Register<br/>32-bit")]
+            IMEM[["Instruction Memory<br/>256×32-bit ROM"]]
+            IF["Instruction Fetch"]
+            CU["Control Unit<br/>Hardwired Decoder"]
+            RF[("Register File<br/>32×32-bit")]
+            IMM["Immediate Gen<br/>Sign Extension"]
+            ALU["ALU<br/>32-bit"]
+            DMEM[["Data Memory<br/>256×32-bit RAM"]]
+
+            PC --> IF
+            IF --> IMEM
+            IMEM --> CU
+            CU --> RF
+            CU --> IMM
+            CU --> ALU
+            RF --> ALU
+            IMM --> ALU
+            ALU --> DMEM
+            DMEM --> RF
+            CU -.->|Control Signals| RF
+            CU -.->|Control Signals| ALU
+            CU -.->|Control Signals| DMEM
+        end
+
+        %% UART Subsystem
+        subgraph UART ["UART Subsystem @ 115,200 bps"]
+            direction LR
+            BG["Baud Generator<br/>16× Oversampling"]
+            TX["UART Transmitter<br/>FSM: IDLE→START→DATA→STOP"]
+            RX["UART Receiver<br/>Edge Detect + Mid-bit Sample"]
+            TX_LINE["TX Serial Line"]
+            RX_LINE["RX Serial Line"]
+
+            BG --> TX
+            BG --> RX
+            TX --> TX_LINE
+            RX_LINE --> RX
+        end
+
+        %% Peripheral Suite
+        subgraph PERIPH ["Peripheral IP Suite (8 Blocks)"]
+            direction TB
+            MUX["4:1 Mux<br/>32-bit, 2-bit Select"]
+            DEMUX["1:4 Demux<br/>32-bit, Enable"]
+            ENC["ASCII Encoder<br/>8-bit → 2×ASCII Hex"]
+            DEC["ASCII Decoder<br/>2×ASCII Hex → 8-bit"]
+            SHIFT["4-bit Barrel Shifter<br/>Logical/Circular L/R"]
+            LFSR["4-bit LFSR PRNG<br/>Poly: x⁴+x³+1"]
+            FIFO["Sync FIFO<br/>16-deep × 32-bit"]
+            BCD["Bin-to-BCD<br/>Double-Dabble Alg."]
+        end
+
+        %% Bus Interconnect
+        BUS[("Memory-Mapped Bus<br/>32-bit Addr/Data")]
+
+        %% Connections
+        CORE --> BUS
+        UART --> BUS
+        PERIPH --> BUS
+    end
+
+    %% External Interfaces
+    EXT_UART[("External UART<br/>Host PC / FTDI")]
+    EXT_GPIO[("GPIO<br/>Debug / Status LEDs")]
+
+    TX_LINE --> EXT_UART
+    EXT_UART --> RX_LINE
+    CORE --> EXT_GPIO
+
+    %% Memory Map Legend
+    subgraph MMAP ["Memory Map"]
+        direction TB
+        M1["0x0000_0000 - 0x0000_03FF : Instruction Memory (R)"]
+        M2["0x0000_1000 - 0x0000_13FF : Data Memory (R/W)"]
+        M3["0x0000_2000 : UART TX Data (W)"]
+        M4["0x0000_2004 : UART RX Data (R)"]
+        M5["0x0000_2008 : UART Status (R)"]
+        M6["0x0000_3000 : Mux/Demux Ctrl (R/W)"]
+        M7["0x0000_3004 : ASCII Enc/Dec (R/W)"]
+        M8["0x0000_3008 : Barrel Shifter (R/W)"]
+        M9["0x0000_300C : LFSR (R/W)"]
+        M10["0x0000_3010 : FIFO (R/W)"]
+        M11["0x0000_3014 : Bin-to-BCD (R/W)"]
+    end
+
+    %% Styling
+    classDef core fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef uart fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    classDef periph fill:#fff3e0,stroke:#ef6c00,stroke-width:2px
+    classDef bus fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    classDef mem fill:#f3e5f5,stroke:#7b1fa2,stroke-width:1px,stroke-dasharray: 5 5
+
+    class CORE,PC,IF,CU,RF,IMM,ALU core
+    class UART,BG,TX,RX uart
+    class PERIPH,MUX,DEMUX,ENC,DEC,SHIFT,LFSR,FIFO,BCD periph
+    class BUS bus
+    class IMEM,DMEM mem

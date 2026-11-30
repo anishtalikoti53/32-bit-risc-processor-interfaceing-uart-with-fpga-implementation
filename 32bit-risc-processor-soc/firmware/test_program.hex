@@ -1,0 +1,174 @@
+// Test program for 32-bit RISC Processor Core
+// Machine code format: 32-bit hex instructions
+// Compiled from assembly test suite covering 10 directed test cases
+
+// Test 1: ADD x1, x2, x3 (R-type: 0x003100b3)
+// x2=0x10, x3=0x20 -> x1=0x30
+003100b3
+
+// Test 2: ADDI x4, x1, 10 (I-type: 0x00a08213)
+// x1=0x30 -> x4=0x3a
+00a08213
+
+// Test 3: SW x4, 0(x0) (S-type: 0x00402023)
+// Store x4 (0x3a) to address 0
+00402023
+
+// Test 4: LW x5, 0(x0) (I-type load: 0x00002283)
+// Load from address 0 -> x5=0x3a
+00002283
+
+// Test 5: BEQ x1, x2, offset (B-type: 0x00208463)
+// x1=0x30, x2=0x10 -> not equal, branch not taken
+00208463
+
+// Test 6: BEQ x1, x1, offset (B-type: 0x00108463)
+// x1=0x30, x1=0x30 -> equal, branch taken (skip next 2 instr)
+00108463
+
+// Test 7: LUI x6, 0x12345 (U-type: 0x12345337)
+// x6 = 0x12345000
+12345337
+
+// Test 8: AUIPC x7, 0x1000 (U-type: 0x00001017)
+// x7 = PC + 0x1000
+00001017
+
+// Test 9: AND x8, x1, x2 (R-type: 0x0020f3b3)
+// x1=0x30, x2=0x10 -> x8=0x10
+0020f3b3
+
+// Test 10: OR x9, x1, x2 (R-type: 0x0020f433)
+// x1=0x30, x2=0x10 -> x9=0x30
+0020f433
+
+// Test 11: XOR x10, x1, x2 (R-type: 0x0020f4b3)
+// x1=0x30, x2=0x10 -> x10=0x20
+0020f4b3
+
+// Test 12: SLL x11, x1, x2 (R-type: 0x0020f533)
+// x1=0x30, x2=0x10 (shift by 16) -> x11=0x300000
+0020f533
+
+// Test 13: SLT x12, x2, x1 (R-type: 0x001125b3)
+// x2=0x10 < x1=0x30 -> x12=1
+001125b3
+
+// Test 14: JAL x13, offset (J-type: 0x008006ef)
+// Jump to PC+8, x13 = PC+4
+008006ef
+
+// Test 15: JALR x14, 0(x13) (I-type: 0x0000d713)
+// Jump to x13+0, x14 = PC+4
+0000d713
+
+// Test 16: ADDI x15, x0, 255 (I-type: 0x0ff00793)
+// x15 = 255
+0ff00793
+
+// Test 17: SW x15, 4(x0) (S-type: 0x00f02223)
+// Store 255 to address 4
+00f02223
+
+// Test 18: LW x16, 4(x0) (I-type: 0x00402803)
+// Load from address 4 -> x16=255
+00402803
+
+// Test 19: BEQ x15, x16, skip (B-type: 0x01078063)
+// 255 == 255 -> branch taken (skip next instruction)
+01078063
+
+// Test 20: ADDI x17, x0, 1 (I-type: 0x00100893)
+// This should be skipped if branch taken
+00100893
+
+// Test 21: ADDI x17, x0, 99 (I-type: 0x06300893)
+// x17 = 99 (branch target)
+06300893
+
+// Test 22: SW x17, 8(x0) (S-type: 0x01102423)
+// Store x17 to address 8
+01102423
+
+// Test 23: LW x18, 8(x0) (I-type: 0x00802903)
+// Load from address 8 -> x18 = 99
+00802903
+
+// Test 24: UART TX test - write 'H' (0x48) to UART TX register (0x2000)
+// LUI x19, 0x2000
+200009b7
+// ADDI x19, x19, 0
+00000993
+// ADDI x20, x0, 0x48
+04800a13
+// SW x20, 0(x19)
+00002e23
+
+// Test 25: UART TX test - write 'i' (0x69) to UART TX register
+// ADDI x20, x0, 0x69
+06900a13
+// SW x20, 0(x19)
+00002e23
+
+// Test 26: Peripheral test - 4:1 Mux select (0x3000)
+// LUI x19, 0x3000
+300009b7
+// ADDI x19, x19, 0
+00000993
+// ADDI x20, x0, 2 (select input 2)
+00200a13
+// SW x20, 0(x19)
+00002e23
+
+// Test 27: Peripheral test - ASCII Encoder (0x3004)
+// LUI x19, 0x3000
+300009b7
+// ADDI x19, x19, 4
+00400993
+// ADDI x20, x0, 0xAB
+0ab00a13
+// SW x20, 0(x19)
+00002e23
+
+// Test 28: Peripheral test - Barrel Shifter (0x3008)
+// LUI x19, 0x3000
+300009b7
+// ADDI x19, x19, 8
+00800993
+// ADDI x20, x0, 0x43 (data=3, shift=2, right=0, circular=1)
+04300a13
+// SW x20, 0(x19)
+00002e23
+
+// Test 29: Peripheral test - LFSR seed load (0x300C)
+// LUI x19, 0x3000
+300009b7
+// ADDI x19, x19, 12
+00c00993
+// ADDI x20, x0, 0x105 (seed=5, load=1)
+10500a13
+// SW x20, 0(x19)
+00002e23
+
+// Test 30: Peripheral test - FIFO push (0x3010)
+// LUI x19, 0x3000
+300009b7
+// ADDI x19, x19, 16
+01000993
+// ADDI x20, x0, 0xDEADBEEF
+efbeadde
+// SW x20, 0(x19)
+00002e23
+
+// Test 31: Peripheral test - Binary to BCD (0x3014)
+// LUI x19, 0x3000
+300009b7
+// ADDI x19, x19, 20
+01400993
+// ADDI x20, x0, 1234
+4d200a13
+// SW x20, 0(x19)
+00002e23
+
+// Infinite loop (halt)
+0000006f  // JAL x0, 0 (jump to self)
